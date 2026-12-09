@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
 import {
   IndexMode,
   IndexType,
@@ -13,7 +14,11 @@ const viewportEl = document.getElementById('viewport')!;
 const dropOverlayEl = document.getElementById('drop-overlay')!;
 const sampleSelect = document.getElementById('sample-select') as HTMLSelectElement;
 const fileInput = document.getElementById('file-input') as HTMLInputElement;
+const ddsInput = document.getElementById('dds-input') as HTMLInputElement;
+const ddsStatusEl = document.getElementById('dds-status')!;
+const ddsClearBtn = document.getElementById('dds-clear') as HTMLButtonElement;
 const materialModeSelect = document.getElementById('material-mode') as HTMLSelectElement;
+const ddsModeOption = materialModeSelect.querySelector('option[value="dds"]') as HTMLOptionElement;
 const flipUvCheckbox = document.getElementById('opt-flip-uv') as HTMLInputElement;
 const wireframeCheckbox = document.getElementById('opt-wireframe') as HTMLInputElement;
 const boundsCheckbox = document.getElementById('opt-bounds') as HTMLInputElement;
@@ -86,6 +91,78 @@ function createUvCheckerTexture(): THREE.CanvasTexture {
 }
 
 const uvCheckerTexture = createUvCheckerTexture();
+const ddsLoader = new DDSLoader();
+let loadedDdsTexture: THREE.CompressedTexture | null = null;
+
+function formatDdsPixelFormat(format: THREE.PixelFormat | THREE.CompressedPixelFormat): string {
+  switch (format) {
+    case THREE.RGB_S3TC_DXT1_Format:
+      return 'DXT1 (RGB)';
+    case THREE.RGBA_S3TC_DXT1_Format:
+      return 'DXT1 (RGBA)';
+    case THREE.RGBA_S3TC_DXT3_Format:
+      return 'DXT3 (RGBA)';
+    case THREE.RGBA_S3TC_DXT5_Format:
+      return 'DXT5 (RGBA)';
+    case THREE.RGB_ETC1_Format:
+      return 'ETC1';
+    case THREE.RGBAFormat:
+      return 'RGBA (uncompressed)';
+    default:
+      return `fmt(${format})`;
+  }
+}
+
+function loadDdsFile(file: File, buffer: ArrayBuffer): void {
+  const dds = ddsLoader.parse(buffer, true);
+  if (!dds.format || !dds.mipmaps || dds.mipmaps.length === 0) {
+    throw new Error(
+      `Unsupported or invalid DDS file "${file.name}". Three.js r125 DDSLoader supports DXT1, DXT3, DXT5, ETC1, and uncompressed RGBA.`
+    );
+  }
+  if (dds.isCubemap) {
+    throw new Error(`"${file.name}" is a DDS cubemap; please provide a 2D DDS texture.`);
+  }
+
+  if (loadedDdsTexture) {
+    loadedDdsTexture.dispose();
+  }
+
+  const texture = new THREE.CompressedTexture(
+    dds.mipmaps as ImageData[],
+    dds.width,
+    dds.height,
+    dds.format as THREE.CompressedPixelFormat
+  );
+  texture.minFilter = dds.mipmapCount === 1 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.encoding = THREE.sRGBEncoding;
+  texture.needsUpdate = true;
+
+  loadedDdsTexture = texture;
+  ddsModeOption.disabled = false;
+  ddsClearBtn.disabled = false;
+  ddsStatusEl.textContent = `${file.name} (${dds.width}x${dds.height}, ${dds.mipmapCount} mips, ${formatDdsPixelFormat(dds.format)})`;
+  materialModeSelect.value = 'dds';
+  renderCurrentBuffer(false);
+}
+
+function clearDdsTexture(): void {
+  if (loadedDdsTexture) {
+    loadedDdsTexture.dispose();
+    loadedDdsTexture = null;
+  }
+  ddsInput.value = '';
+  ddsModeOption.disabled = true;
+  ddsClearBtn.disabled = true;
+  ddsStatusEl.textContent = 'No DDS loaded';
+  if (materialModeSelect.value === 'dds') {
+    materialModeSelect.value = 'palette';
+  }
+  renderCurrentBuffer(false);
+}
 
 const MATERIAL_PALETTE: Record<string, number> = {
   top: 0x38bdf8,
@@ -103,6 +180,15 @@ function makeMaterialResolver(mode: string, wireframe: boolean) {
   return (materialName: string, index: number): THREE.Material => {
     if (mode === 'normals') {
       return new THREE.MeshNormalMaterial({ wireframe });
+    }
+    if (mode === 'dds' && loadedDdsTexture) {
+      return new THREE.MeshStandardMaterial({
+        name: materialName,
+        map: loadedDdsTexture,
+        roughness: 0.55,
+        metalness: 0.05,
+        wireframe,
+      });
     }
     if (mode === 'uv-checker') {
       return new THREE.MeshStandardMaterial({
@@ -294,6 +380,20 @@ fileInput.addEventListener('change', async () => {
   renderCurrentBuffer(true);
 });
 
+ddsInput.addEventListener('change', async () => {
+  const file = ddsInput.files?.[0];
+  if (!file) return;
+  try {
+    showError(null);
+    const buffer = await file.arrayBuffer();
+    loadDdsFile(file, buffer);
+  } catch (err) {
+    showError(err instanceof Error ? err.message : String(err));
+  }
+});
+
+ddsClearBtn.addEventListener('click', () => clearDdsTexture());
+
 materialModeSelect.addEventListener('change', () => renderCurrentBuffer(false));
 flipUvCheckbox.addEventListener('change', () => renderCurrentBuffer(false));
 wireframeCheckbox.addEventListener('change', () => renderCurrentBuffer(false));
@@ -301,7 +401,7 @@ boundsCheckbox.addEventListener('change', () => {
   if (currentBoundsHelper) currentBoundsHelper.visible = boundsCheckbox.checked;
 });
 
-// Drag & drop support
+// Drag & drop support (accepts .mcm/.mmf meshes and/or .dds textures, even dropped together)
 viewportEl.addEventListener('dragover', (e) => {
   e.preventDefault();
   dropOverlayEl.classList.add('visible');
@@ -312,11 +412,29 @@ viewportEl.addEventListener('dragleave', () => {
 viewportEl.addEventListener('drop', async (e) => {
   e.preventDefault();
   dropOverlayEl.classList.remove('visible');
-  const file = e.dataTransfer?.files[0];
-  if (!file) return;
-  currentBuffer = await file.arrayBuffer();
-  currentLabel = file.name;
-  renderCurrentBuffer(true);
+  const files = Array.from(e.dataTransfer?.files ?? []);
+  if (files.length === 0) return;
+
+  try {
+    showError(null);
+    let meshUpdated = false;
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      const buffer = await file.arrayBuffer();
+      if (lower.endsWith('.dds')) {
+        loadDdsFile(file, buffer);
+      } else {
+        currentBuffer = buffer;
+        currentLabel = file.name;
+        meshUpdated = true;
+      }
+    }
+    if (meshUpdated) {
+      renderCurrentBuffer(true);
+    }
+  } catch (err) {
+    showError(err instanceof Error ? err.message : String(err));
+  }
 });
 
 // Resize handling
