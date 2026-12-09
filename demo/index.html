@@ -100,6 +100,29 @@
         padding: 6px 8px;
         font-size: 13px;
       }
+      .btn-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      button {
+        background: #334155;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: #475569;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
       .hint {
         font-size: 11px;
         color: #94a3b8;
@@ -128,7 +151,7 @@
   <body>
     <div id="app">
       <div id="viewport">
-        <div id="drop-overlay">Drop .mcm / .mmf file to load</div>
+        <div id="drop-overlay">Drop .mcm / .mmf mesh or .dds texture</div>
       </div>
       <aside id="sidebar">
         <div>
@@ -153,9 +176,23 @@
         </div>
 
         <div class="section">
+          <h2>DDS Texture</h2>
+          <input id="dds-input" type="file" accept=".dds" />
+          <div class="btn-row">
+            <span id="dds-status" class="hint" style="margin: 0">No DDS loaded</span>
+            <button id="dds-clear" type="button" disabled>Clear</button>
+          </div>
+          <p class="hint">
+            Supports DXT1/DXT3/DXT5 &amp; uncompressed RGBA DDS (also via drag &amp; drop). Toggle
+            <code>flipUVY</code> below if the texture appears upside-down.
+          </p>
+        </div>
+
+        <div class="section">
           <h2>Display &amp; Loader Options</h2>
           <select id="material-mode">
             <option value="palette">Material Palette (by material name)</option>
+            <option value="dds" disabled>Loaded DDS Texture</option>
             <option value="uv-checker">UV Orientation Checkerboard</option>
             <option value="normals">Vertex Normals</option>
             <option value="clay">Neutral Clay</option>
