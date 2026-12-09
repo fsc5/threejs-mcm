@@ -19,6 +19,8 @@ const ddsStatusEl = document.getElementById('dds-status')!;
 const ddsClearBtn = document.getElementById('dds-clear') as HTMLButtonElement;
 const materialModeSelect = document.getElementById('material-mode') as HTMLSelectElement;
 const ddsModeOption = materialModeSelect.querySelector('option[value="dds"]') as HTMLOptionElement;
+const lightRangeInput = document.getElementById('opt-light') as HTMLInputElement;
+const lightValueEl = document.getElementById('light-value')!;
 const flipUvCheckbox = document.getElementById('opt-flip-uv') as HTMLInputElement;
 const wireframeCheckbox = document.getElementById('opt-wireframe') as HTMLInputElement;
 const boundsCheckbox = document.getElementById('opt-bounds') as HTMLInputElement;
@@ -36,20 +38,54 @@ camera.position.set(2.8, 2.2, 3.2);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
 viewportEl.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 
-// Lighting
-scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
-keyLight.position.set(5, 8, 6);
+// Bright studio lighting rig (all sides + hemisphere + ambient fill)
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+scene.add(ambientLight);
+
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xb0c4de, 1.2);
+hemiLight.position.set(0, 12, 0);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+keyLight.position.set(6, 10, 8);
 scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
-rimLight.position.set(-6, 3, -5);
-scene.add(rimLight);
+
+const fillLight = new THREE.DirectionalLight(0xffffff, 1.2);
+fillLight.position.set(-8, 5, 6);
+scene.add(fillLight);
+
+const backLight = new THREE.DirectionalLight(0xe0f2fe, 1.1);
+backLight.position.set(0, 6, -10);
+scene.add(backLight);
+
+const bounceLight = new THREE.DirectionalLight(0xf8fafc, 0.6);
+bounceLight.position.set(0, -8, 2);
+scene.add(bounceLight);
+
+const sceneLights: Array<{ light: THREE.Light; baseIntensity: number }> = [
+  { light: ambientLight, baseIntensity: 0.85 },
+  { light: hemiLight, baseIntensity: 1.2 },
+  { light: keyLight, baseIntensity: 1.8 },
+  { light: fillLight, baseIntensity: 1.2 },
+  { light: backLight, baseIntensity: 1.1 },
+  { light: bounceLight, baseIntensity: 0.6 },
+];
+
+function applyLightingScale(scale: number): void {
+  for (const entry of sceneLights) {
+    entry.light.intensity = entry.baseIntensity * scale;
+  }
+  lightValueEl.textContent = `${scale.toFixed(1)}x`;
+}
+applyLightingScale(parseFloat(lightRangeInput.value));
 
 const grid = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
 grid.position.y = -1.01;
@@ -393,6 +429,10 @@ ddsInput.addEventListener('change', async () => {
 });
 
 ddsClearBtn.addEventListener('click', () => clearDdsTexture());
+
+lightRangeInput.addEventListener('input', () => {
+  applyLightingScale(parseFloat(lightRangeInput.value));
+});
 
 materialModeSelect.addEventListener('change', () => renderCurrentBuffer(false));
 flipUvCheckbox.addEventListener('change', () => renderCurrentBuffer(false));

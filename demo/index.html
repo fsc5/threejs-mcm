@@ -197,6 +197,11 @@
             <option value="normals">Vertex Normals</option>
             <option value="clay">Neutral Clay</option>
           </select>
+          <label style="justify-content: space-between; margin-top: 10px">
+            <span>Lighting</span>
+            <span id="light-value" class="hint" style="margin: 0">1.5x</span>
+          </label>
+          <input id="opt-light" type="range" min="0.2" max="4" step="0.1" value="1.5" style="width: 100%" />
           <label><input id="opt-flip-uv" type="checkbox" checked /> flipUVY (v &rarr; 1 &minus; v)</label>
           <label><input id="opt-wireframe" type="checkbox" /> Wireframe</label>
           <label><input id="opt-bounds" type="checkbox" checked /> Show file AABB bounds</label>
