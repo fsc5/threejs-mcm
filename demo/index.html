@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>threejs-mcm — Molecular MeshFile Demo (Three.js r125)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      #app {
+        display: flex;
+        height: 100%;
+        width: 100%;
+      }
+      #viewport {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      #viewport canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #drop-overlay {
+        position: absolute;
+        inset: 16px;
+        border: 2px dashed #38bdf8;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #38bdf8;
+        pointer-events: none;
+      }
+      #drop-overlay.visible {
+        display: flex;
+      }
+      #sidebar {
+        width: 340px;
+        background: #1e293b;
+        border-left: 1px solid #334155;
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 13px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        color: #f8fafc;
+      }
+      .subtitle {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+      .section {
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      .section h2 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0;
+        cursor: pointer;
+      }
+      select,
+      input[type='file'] {
+        width: 100%;
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 13px;
+      }
+      .hint {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 6px;
+      }
+      #inspector {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11.5px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+        margin: 0;
+        color: #cbd5e1;
+      }
+      #error {
+        display: none;
+        background: #450a0a;
+        border: 1px solid #ef4444;
+        color: #fecaca;
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="viewport">
+        <div id="drop-overlay">Drop .mcm / .mmf file to load</div>
+      </div>
+      <aside id="sidebar">
+        <div>
+          <h1>threejs-mcm Viewer</h1>
+          <p class="subtitle">Three.js r125 &bull; cmdrf/molecular-meshfile</p>
+        </div>
+
+        <div id="error"></div>
+
+        <div class="section">
+          <h2>Model</h2>
+          <select id="sample-select">
+            <option value="/models/pedestal-crystal.mcm">pedestal-crystal.mcm (3 materials)</option>
+            <option value="/models/torus.mcm">torus.mcm (smooth half-float normals)</option>
+            <option value="/models/cube-multimat.mcm">cube-multimat.mcm (3 materials + UV)</option>
+            <option value="/models/cube-prt.mcm">cube-prt.mcm (with PRT SH coeffs)</option>
+          </select>
+          <div style="margin-top: 8px">
+            <input id="file-input" type="file" accept=".mcm,.mmf" />
+          </div>
+          <p class="hint">Or drag &amp; drop any local <code>.mcm</code> / <code>.mmf</code> file onto the viewport.</p>
+        </div>
+
+        <div class="section">
+          <h2>Display &amp; Loader Options</h2>
+          <select id="material-mode">
+            <option value="palette">Material Palette (by material name)</option>
+            <option value="uv-checker">UV Orientation Checkerboard</option>
+            <option value="normals">Vertex Normals</option>
+            <option value="clay">Neutral Clay</option>
+          </select>
+          <label><input id="opt-flip-uv" type="checkbox" checked /> flipUVY (v &rarr; 1 &minus; v)</label>
+          <label><input id="opt-wireframe" type="checkbox" /> Wireframe</label>
+          <label><input id="opt-bounds" type="checkbox" checked /> Show file AABB bounds</label>
+          <label><input id="opt-rotate" type="checkbox" checked /> Auto-rotate</label>
+        </div>
+
+        <div class="section">
+          <h2>Parsed File Inspector</h2>
+          <pre id="inspector">Loading...</pre>
+        </div>
+      </aside>
+    </div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

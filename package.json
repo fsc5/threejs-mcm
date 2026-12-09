@@ -1,0 +1,58 @@
+{
+  "name": "threejs-mcm",
+  "version": "0.1.0",
+  "description": "Three.js loader for cmdrf/molecular-meshfile (.mcm / .mmf) binary 3D mesh files (compatible with Three.js r125+)",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "three",
+    "threejs",
+    "loader",
+    "mesh",
+    "mcm",
+    "mmf",
+    "molecular-meshfile",
+    "webgl",
+    "3d"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean --sourcemap --external three",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "vite",
+    "demo:build": "vite build"
+  },
+  "peerDependencies": {
+    "three": ">=0.125.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "0.125.3",
+    "three": "0.125.2",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4"
+  }
+}
